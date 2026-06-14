@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Computing History Agent</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      max-width: 720px; margin: 0 auto; padding: 24px;
+      line-height: 1.5;
+    }
+    h1 { font-size: 1.25rem; }
+    #log {
+      border: 1px solid #8884; border-radius: 8px; padding: 12px;
+      height: 60vh; overflow-y: auto; margin-bottom: 12px;
+    }
+    .msg { margin: 8px 0; }
+    .user  { font-weight: 600; }
+    .agent { white-space: pre-wrap; }
+    form { display: flex; gap: 8px; }
+    input[type=text] { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #8884; }
+    button { padding: 10px 16px; border-radius: 8px; border: 0; cursor: pointer; }
+    .hint { color: #8889; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>Computing History Agent</h1>
+  <p class="hint">Ask about people and events in the history of computing. Off-topic questions are politely declined by the agent's instructions.</p>
+  <div id="log"></div>
+  <form id="form">
+    <input id="input" type="text" placeholder="e.g. What was ENIAC?" autocomplete="off" />
+    <button type="submit">Send</button>
+  </form>
+
+  <script>
+    const log = document.getElementById("log");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+
+    function add(role, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = (role === "user" ? "You: " : "Agent: ") + text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      add("user", message);
+      input.value = "";
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message }),
+        });
+        const data = await res.json();
+        add("agent", data.reply ?? ("[error] " + (data.error || "unknown")));
+      } catch (err) {
+        add("agent", "[error] " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
